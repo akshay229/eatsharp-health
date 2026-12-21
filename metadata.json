@@ -1,0 +1,6 @@
+{
+  "name": "EATSHARP HEALTH",
+  "description": "A modern health and wellness prototype for tracking daily hydration, morning coffee, sleep, and exercise habits, completing nutrition assessments, exploring demonstration research placeholders, and managing reminders locally.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
