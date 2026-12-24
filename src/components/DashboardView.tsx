@@ -1,27 +1,45 @@
 import React, { useState } from 'react';
 import {
+  Activity,
   ArrowRight,
+  Calendar,
   Coffee,
   Droplets,
+  ExternalLink,
   Moon,
   Plus,
-  Activity,
 } from 'lucide-react';
-import { DailyEntry, NavSection } from '../types';
+import {
+  AssessmentRecord,
+  DailyEntry,
+  MonthlyAssessmentReminder,
+  NavSection,
+  ResearchCacheEntry,
+} from '../types';
 import { DEFAULT_TARGETS } from '../data/demoData';
 import {
   computeDayProgress,
   formatDisplayDate,
   formatShortWeekday,
+  formatTime12h,
   getTodayIso,
 } from '../data/storage';
+import {
+  formatAuthorsShort,
+  formatPubDateWithLabel,
+} from '../services/pubmed';
 
 const DASHBOARD_HERO_IMAGE =
   '/src/assets/images/dashboard_wellness_morning_1797868389903.jpg';
+const OFFICIAL_EATSHARP_URL = 'https://eatsharp.org/';
 
 interface DashboardViewProps {
   entries: DailyEntry[];
+  assessmentRecords: AssessmentRecord[];
+  monthlyReminder: MonthlyAssessmentReminder;
+  latestResearch: ResearchCacheEntry | null;
   onNavigate: (section: NavSection) => void;
+  onViewAssessmentHistory: () => void;
   onQuickAddWater: (amountMl: number) => void;
   onQuickLogCoffee: (unsweetened: boolean) => void;
   onSelectDateForEdit: (date: string) => void;
@@ -36,7 +54,11 @@ function getGreeting(): string {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   entries,
+  assessmentRecords,
+  monthlyReminder,
+  latestResearch,
   onNavigate,
+  onViewAssessmentHistory,
   onQuickAddWater,
   onQuickLogCoffee,
   onSelectDateForEdit,
@@ -47,6 +69,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const todayIso = getTodayIso();
   const todayEntry = entries.find((entry) => entry.date === todayIso);
   const progress = computeDayProgress(todayEntry, DEFAULT_TARGETS);
+  const latestAssessment = assessmentRecords[0] ?? null;
+  const previewArticle = latestResearch?.articles[0] ?? null;
 
   const recentEntries = entries.slice(0, 7);
 
@@ -121,13 +145,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div>
             <p className="text-xs font-medium text-sage-700">
-              {formatDisplayDate(todayIso)} · Demonstration data
+              {formatDisplayDate(todayIso)} · Local browser storage
             </p>
             <h1 className="mt-2 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-health-ink [text-wrap:balance]">
               {getGreeting()}. Here is your daily health overview.
             </h1>
             <p className="mt-2.5 text-sm sm:text-[15px] text-health-muted leading-relaxed max-w-[56ch]">
-              Monitor hydration, morning coffee preferences, sleep duration, and daily activity. All prototype entries are stored locally in this browser.
+              Monitor hydration, morning coffee preferences, sleep duration, daily activity, and your official EatSHARP assessment history.
             </p>
           </div>
 
@@ -184,7 +208,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      {/* Four Primary Summary Cards */}
+      {/* Four Primary Daily Summary Cards */}
       <section aria-labelledby="summary-heading">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-4">
           <h2
@@ -333,6 +357,174 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
+      {/* Assessment & Verified Research Integration */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Official Assessment & Monthly Reminder */}
+        <article className="lg:col-span-6 bg-health-surface border border-health-border rounded-xl p-6 flex flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-display text-base font-semibold text-health-ink">
+                  Nutrition Assessment & History
+                </h2>
+                <p className="text-xs text-health-subtle mt-1">
+                  Manually recorded official EatSHARP results
+                </p>
+              </div>
+              <Calendar className="w-5 h-5 text-sage-600 shrink-0 mt-0.5" />
+            </div>
+
+            {latestAssessment ? (
+              <div className="pt-3 border-t border-health-border/70 flex flex-wrap items-baseline justify-between gap-4">
+                <div>
+                  <p className="text-xs text-health-subtle">Latest SHARP score</p>
+                  <p className="mt-1 font-mono text-3xl font-medium tabular-nums text-health-ink">
+                    {latestAssessment.score}
+                    <span className="text-sm font-sans font-normal text-health-subtle ml-1">
+                      / 100
+                    </span>
+                  </p>
+                </div>
+                <div className="text-left sm:text-right">
+                  <p className="text-xs text-health-subtle">Recorded on</p>
+                  <p className="mt-1 text-sm font-medium text-health-ink tabular-nums">
+                    {formatDisplayDate(latestAssessment.date)}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="pt-3 border-t border-health-border/70">
+                <p className="text-sm text-health-muted">
+                  No official EatSHARP assessment score recorded yet. Complete the assessment on eatsharp.org and save your result locally.
+                </p>
+              </div>
+            )}
+
+            <div className="pt-3 border-t border-health-border/70 text-xs text-health-subtle flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Next monthly reminder:{' '}
+                <strong className="font-medium text-health-ink tabular-nums">
+                  {monthlyReminder.enabled
+                    ? `${formatDisplayDate(monthlyReminder.nextDate)} · ${formatTime12h(monthlyReminder.time)}`
+                    : 'Paused'}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('reminders')}
+                className="font-medium text-sage-700 hover:underline whitespace-nowrap"
+              >
+                Manage reminder
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href={OFFICIAL_EATSHARP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sage-600 text-white text-sm font-medium hover:bg-sage-700 transition-colors whitespace-nowrap shrink-0"
+            >
+              Take Official Assessment
+              <ExternalLink className="w-4 h-4 shrink-0" />
+            </a>
+            <button
+              type="button"
+              onClick={onViewAssessmentHistory}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-health-border bg-health-surface text-sm font-medium text-health-ink hover:bg-health-canvas transition-colors whitespace-nowrap shrink-0"
+            >
+              View Assessment History
+              <ArrowRight className="w-4 h-4 text-health-subtle shrink-0" />
+            </button>
+          </div>
+        </article>
+
+        {/* Latest Verified PubMed Research Preview */}
+        <article className="lg:col-span-6 bg-health-surface border border-health-border rounded-xl p-6 flex flex-col justify-between gap-5">
+          {previewArticle ? (
+            <>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-health-subtle">
+                  <span className="font-medium text-cerulean-700">
+                    Latest PubMed research
+                  </span>
+                  <span className="text-health-border-strong" aria-hidden="true">·</span>
+                  <span>{previewArticle.category}</span>
+                  <span className="text-health-border-strong" aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">
+                    {formatPubDateWithLabel(previewArticle)}
+                  </span>
+                </div>
+
+                <h2 className="font-display text-base font-semibold text-health-ink leading-snug line-clamp-2">
+                  {previewArticle.title}
+                </h2>
+
+                <p className="text-xs text-health-muted">
+                  <span className="font-medium text-health-ink">
+                    {previewArticle.journal}
+                  </span>
+                  <span className="mx-1.5 text-health-border-strong" aria-hidden="true">·</span>
+                  <span>{formatAuthorsShort(previewArticle.authors)}</span>
+                  <span className="mx-1.5 text-health-border-strong" aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">
+                    PMID {previewArticle.pmid}
+                  </span>
+                </p>
+
+                <p className="text-sm text-health-muted leading-relaxed line-clamp-3 pt-2 border-t border-health-border/70">
+                  {previewArticle.abstract
+                    ? previewArticle.abstract
+                    : 'Abstract unavailable'}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('research')}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-sage-700 hover:underline whitespace-nowrap"
+                >
+                  Open Research Hub
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+                <a
+                  href={previewArticle.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-cerulean-700 hover:underline whitespace-nowrap"
+                >
+                  View on PubMed
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              </div>
+            </>
+          ) : (
+            <div className="h-full flex flex-col justify-between gap-5">
+              <div>
+                <h2 className="font-display text-base font-semibold text-health-ink">
+                  Research Hub
+                </h2>
+                <p className="mt-2 text-sm text-health-muted leading-relaxed">
+                  Verified PubMed articles have not been loaded in this browser yet. Open the Research Hub to retrieve recent studies directly from NCBI PubMed.
+                </p>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('research')}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-health-border bg-health-surface text-sm font-medium text-health-ink hover:bg-health-canvas transition-colors whitespace-nowrap"
+                >
+                  Browse PubMed Research
+                  <ArrowRight className="w-4 h-4 text-health-subtle shrink-0" />
+                </button>
+              </div>
+            </div>
+          )}
+        </article>
+      </section>
+
       {/* Quick Actions */}
       <section aria-labelledby="quick-actions-heading">
         <h2
@@ -368,14 +560,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Open Daily Tracker
             <ArrowRight className="w-4 h-4 shrink-0 text-health-subtle" />
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('assessment')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-health-surface border border-health-border text-health-ink text-sm font-medium hover:bg-health-canvas transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500"
-          >
-            Nutrition Assessment
-            <ArrowRight className="w-4 h-4 shrink-0 text-health-subtle" />
-          </button>
         </div>
       </section>
 
@@ -405,7 +589,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ) : (
             <div className="mt-6 pt-4">
               <div className="relative h-44 flex items-end justify-between gap-2.5 border-b border-health-border pb-2">
-                {/* 2000 mL reference line */}
                 <div
                   className="absolute inset-x-0 border-t border-dashed border-cerulean-500/45 pointer-events-none"
                   style={{

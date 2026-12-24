@@ -38,21 +38,34 @@ export interface HabitTargets {
 
 export type ResearchTopic =
   | 'All'
+  | 'Nutrition'
   | 'Hydration'
   | 'Caffeine'
   | 'Sleep'
-  | 'Activity'
-  | 'Nutrition';
+  | 'Physical Activity';
 
-export interface ResearchCardPlaceholder {
-  id: string;
-  topic: Exclude<ResearchTopic, 'All'>;
-  studyTitle: string;
-  publicationDate: string;
-  findings: string;
-  limitations: string;
-  source: string;
-  isDemonstration: true;
+export type ResearchCategory = Exclude<ResearchTopic, 'All'>;
+
+export type PubDateSource = 'electronic' | 'journal' | 'unavailable';
+
+export interface PubMedArticle {
+  pmid: string;
+  title: string;
+  authors: string[];
+  journal: string;
+  pubDate: string;
+  pubDateLabel: string | null; // "Published online" | "Journal publication date" | null
+  pubDateSource: PubDateSource;
+  pubDateIso: string | null; // YYYY-MM-DD (or YYYY-MM-01 / YYYY-01-01 for sorting)
+  abstract: string | null;
+  url: string;
+  category: ResearchCategory;
+}
+
+export interface ResearchCacheEntry {
+  fetchedAt: string; // ISO timestamp
+  dateRangeLabel: string;
+  articles: PubMedArticle[];
 }
 
 export type ReminderCategory = 'water' | 'bedtime' | 'tracking';
@@ -68,9 +81,19 @@ export interface ReminderItem {
   enabled: boolean;
 }
 
-export interface AssessmentDraft {
-  startedAt: string | null;
-  focusAreas: string[];
-  personalNote: string;
-  updatedAt: string | null;
+export interface AssessmentRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  score: number; // 0-100 manually recorded official EatSHARP score
+  notes: string;
+  createdAt: string; // ISO string
+  updatedAt: string; // ISO string
+}
+
+export interface MonthlyAssessmentReminder {
+  enabled: boolean;
+  time: string; // HH:MM (24h)
+  nextDate: string; // YYYY-MM-DD
+  message: string;
+  lastNotifiedDate: string | null; // YYYY-MM-DD
 }

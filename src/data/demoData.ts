@@ -1,8 +1,8 @@
 import {
   DailyEntry,
   HabitTargets,
+  MonthlyAssessmentReminder,
   ReminderItem,
-  ResearchCardPlaceholder,
 } from '../types';
 
 export const DEFAULT_TARGETS: HabitTargets = {
@@ -23,6 +23,19 @@ export function getOffsetDate(daysAgo: number): string {
   const d = new Date();
   d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() - daysAgo);
+  return formatIsoDate(d);
+}
+
+export function addDaysToIsoDate(isoDate: string, days: number): string {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    const fallback = new Date();
+    fallback.setHours(12, 0, 0, 0);
+    fallback.setDate(fallback.getDate() + days);
+    return formatIsoDate(fallback);
+  }
+  const d = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+  d.setDate(d.getDate() + days);
   return formatIsoDate(d);
 }
 
@@ -180,105 +193,15 @@ export const INITIAL_REMINDERS: ReminderItem[] = [
   },
 ];
 
-// Strictly non-fabricated placeholder records clearly flagged as demonstration data.
-export const RESEARCH_PLACEHOLDERS: ResearchCardPlaceholder[] = [
-  {
-    id: 'demo-res-01',
-    topic: 'Hydration',
-    studyTitle: '[Placeholder Title] Daytime Fluid Intake Distribution Record',
-    publicationDate: 'Placeholder date (e.g., YYYY-MM)',
-    findings:
-      'Reserved placeholder for verified summary findings on hydration habits once reviewed literature is approved for inclusion.',
-    limitations:
-      'Placeholder for study design constraints, sample size boundaries, and generalizability notes.',
-    source: 'Source citation pending editorial verification',
-    isDemonstration: true,
-  },
-  {
-    id: 'demo-res-02',
-    topic: 'Caffeine',
-    studyTitle: '[Placeholder Title] Morning Coffee Habits & Timing Overview',
-    publicationDate: 'Placeholder date (e.g., YYYY-MM)',
-    findings:
-      'Reserved placeholder for peer-reviewed findings examining unsweetened vs. sweetened beverage habits and morning timing.',
-    limitations:
-      'Placeholder for confounding factors, self-reported intake caveats, and population scope.',
-    source: 'Source citation pending editorial verification',
-    isDemonstration: true,
-  },
-  {
-    id: 'demo-res-03',
-    topic: 'Sleep',
-    studyTitle: '[Placeholder Title] Regular Sleep Duration & Daily Energy Context',
-    publicationDate: 'Placeholder date (e.g., YYYY-MM)',
-    findings:
-      'Reserved placeholder for verified summaries describing relationships between routine sleep duration and self-reported wellbeing.',
-    limitations:
-      'Placeholder for measurement method limits, follow-up window notes, and study exclusions.',
-    source: 'Source citation pending editorial verification',
-    isDemonstration: true,
-  },
-  {
-    id: 'demo-res-04',
-    topic: 'Activity',
-    studyTitle: '[Placeholder Title] Moderate Daily Movement & Consistency Summary',
-    publicationDate: 'Placeholder date (e.g., YYYY-MM)',
-    findings:
-      'Reserved placeholder for vetted findings on regular low-to-moderate exercise habits such as walking, cycling, and strength sessions.',
-    limitations:
-      'Placeholder for intensity tracking differences, adherence gaps, and observational limits.',
-    source: 'Source citation pending editorial verification',
-    isDemonstration: true,
-  },
-  {
-    id: 'demo-res-05',
-    topic: 'Nutrition',
-    studyTitle: '[Placeholder Title] Structured Nutrition Assessment Methodology Slot',
-    publicationDate: 'Placeholder date (e.g., YYYY-MM)',
-    findings:
-      'Reserved placeholder for approved evidence summaries aligned with Eatsharp Health’s future authorized questionnaire.',
-    limitations:
-      'Placeholder for dietary recall limitations, regional food context, and validation boundaries.',
-    source: 'Source citation pending editorial verification',
-    isDemonstration: true,
-  },
-  {
-    id: 'demo-res-06',
-    topic: 'Hydration',
-    studyTitle: '[Placeholder Title] Evening Fluid Intake & Rest Comfort Note',
-    publicationDate: 'Placeholder date (e.g., YYYY-MM)',
-    findings:
-      'Reserved placeholder for verified literature reviewing modest pre-bedtime water habits and sleep continuity.',
-    limitations:
-      'Placeholder for individual variability, age differences, and baseline fluid status notes.',
-    source: 'Source citation pending editorial verification',
-    isDemonstration: true,
-  },
-];
+export const DEFAULT_MONTHLY_ASSESSMENT_MESSAGE =
+  "It's time for your monthly EatSHARP nutrition assessment. Take a few minutes to review your eating habits and track your progress.";
 
-export const ASSESSMENT_DOMAINS = [
-  {
-    number: '01',
-    title: 'Hydration Patterns',
-    description:
-      'Planned section covering daytime water rhythm, evening hydration habits, and daily cues.',
-  },
-  {
-    number: '02',
-    title: 'Morning Beverage Habits',
-    description:
-      'Planned section capturing coffee or tea frequency, sweetener choices, and timing context.',
-  },
-  {
-    number: '03',
-    title: 'Sleep & Daily Rhythm',
-    description:
-      'Planned section exploring typical sleep duration and evening wind-down consistency.',
-  },
-  {
-    number: '04',
-    title: 'Movement & Meal Context',
-    description:
-      'Planned section reviewing routine physical activity and broad eating schedule habits.',
-  },
-];
+export function createDefaultMonthlyReminder(): MonthlyAssessmentReminder {
+  return {
+    enabled: true,
+    time: '09:00',
+    nextDate: addDaysToIsoDate(formatIsoDate(new Date()), 30),
+    message: DEFAULT_MONTHLY_ASSESSMENT_MESSAGE,
+    lastNotifiedDate: null,
+  };
+}

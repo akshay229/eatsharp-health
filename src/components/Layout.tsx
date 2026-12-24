@@ -231,8 +231,8 @@ export const Layout: React.FC<LayoutProps> = ({
 
         <footer className="mt-auto border-t border-health-border bg-health-surface/60">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-health-subtle">
-            <p>Eatsharp Health · First-version local prototype</p>
-            <p>Demonstration data only · Not medical advice</p>
+            <p>EatSHARP Health · Local browser prototype</p>
+            <p>Educational purposes only · Not medical advice</p>
           </div>
         </footer>
       </div>
